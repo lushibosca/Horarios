@@ -1,0 +1,19 @@
+{
+  "name": "horarios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "typecheck": "tsc -p .",
+    "release": "node scripts/release.mjs",
+    "test:humo": "node --test tests/e2e/humo.test.mjs",
+    "publicar": "node scripts/publicar.mjs",
+    "test:humo:publicado": "node scripts/humo-publicado.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
