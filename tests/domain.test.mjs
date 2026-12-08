@@ -763,7 +763,7 @@ test('TarjetaFichajeVista: con 0 minutos se muestra "Comenzando" o "Sin horas to
 });
 
 test('GeometriaEtiquetas: conector, reparto de lados y cuándo la entrada pasa arriba (sin DOM)', async () => {
-    const { geometriaConector, repartirLados, entradaDebeSubir, ANCHO_CONECTOR, SEPARACION_ETIQUETA } = await import('../src/core/geometria-etiquetas.js');
+    const { geometriaConector, ubicarEtiquetasSemana, entradaDebeSubir, ANCHO_CONECTOR, SEPARACION_ETIQUETA } = await import('../src/core/geometria-etiquetas.js');
 
     // con lugar a la izquierda la etiqueta va a la izquierda del conector; sin lugar se espeja a la derecha
     const normal = geometriaConector(200, 30);
@@ -777,19 +777,25 @@ test('GeometriaEtiquetas: conector, reparto de lados y cuándo la entrada pasa a
     // el margen ensancha el tramo ocupado por la etiqueta
     assert.equal(geometriaConector(200, 30, 8).desde, normal.left - 4);
 
-    // reparto de lados: la segunda prueba el lado contrario, la tercera ya no entra y queda como solo punto
-    const it = (orden, desde, hasta, preferido, prioridad) => ({ orden, desde, hasta, preferido, prioridad });
-    const a = it(0, 100, 150, 'abajo', 2);
-    const b = it(1, 120, 170, 'abajo', 2);
-    const c = it(2, 130, 180, 'abajo', 2);
-    const lados = repartirLados([a, b, c]);
-    assert.deepEqual([lados.get(a), lados.get(b), lados.get(c)], ['abajo', 'arriba', null]);
-    // con la misma superposición, la de mayor prioridad se queda con su lado
-    const baja = it(0, 100, 150, 'abajo', 0);
-    const alta = it(1, 110, 160, 'abajo', 2);
-    const prioridad = repartirLados([baja, alta]);
-    assert.equal(prioridad.get(alta), 'abajo');
-    assert.equal(prioridad.get(baja), 'arriba');
+    // vista semanal: el caso de la captura (lun, mar, mié y jue pendiente pegado a mié en una pista de ~330 px) muestra las cuatro etiquetas
+    const dia = (x, preferido, prioridad = 2) => ({ x, w: 56, preferido, prioridad });
+    const semana = [dia(77, 'abajo'), dia(147, 'arriba'), dia(216, 'abajo'), dia(225, 'arriba', 3)];
+    const ub = ubicarEtiquetasSemana(semana, 330, 6);
+    assert.ok(semana.every(d => ub.get(d).lado !== null));
+    ['abajo', 'arriba'].forEach(lado => {
+        const tramos = semana.filter(d => ub.get(d).lado === lado).map(d => [ub.get(d).left, ub.get(d).left + d.w]).sort((a, b) => a[0] - b[0]);
+        tramos.slice(1).forEach((t, k) => assert.ok(t[0] >= tramos[k][1], `${lado}: etiquetas encimadas`));
+    });
+    // con lugar de sobra cada una respeta su lado preferido y va a la izquierda de su marca
+    const holgada = [dia(100, 'abajo'), dia(250, 'arriba')];
+    const ubH = ubicarEtiquetasSemana(holgada, 400, 6);
+    assert.deepEqual(holgada.map(d => [ubH.get(d).lado, ubH.get(d).espejado]), [['abajo', false], ['arriba', false]]);
+    // sin lugar a la derecha no se espeja; si no entra en ningún lado queda solo el punto, y se conserva la de mayor prioridad
+    const apretadas = [dia(200, 'abajo', 0), dia(202, 'abajo', 0), dia(204, 'abajo', 3)];
+    const ubA = ubicarEtiquetasSemana(apretadas, 210, 6);
+    assert.notEqual(ubA.get(apretadas[2]).lado, null);
+    assert.equal(apretadas.filter(d => ubA.get(d).lado === null).length, 1);
+    assert.ok(apretadas.every(d => !ubA.get(d).espejado));
 
     // la entrada sube si la salida la pisa, salvo que arriba esté el buffer en el mismo tramo; sin ancho medido no se decide
     const base = { ancho: 300, entradaLeft: 0, entradaAncho: 40 };

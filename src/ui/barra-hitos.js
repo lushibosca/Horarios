@@ -1,6 +1,6 @@
 import { $ } from '../core/dom.js';
 import { CORTES_LAYOUT } from '../core/constantes.js';
-import { geometriaConector, geometriaDiagonal, holguraHaciaDerecha, repartirLados, entradaDebeSubir, salidaDebeEspejarse, holguraDescripcion, nivelDescripcion, MARGEN_DESCRIPCION_DERECHA } from '../core/geometria-etiquetas.js';
+import { geometriaConector, holguraHaciaDerecha, ubicarEtiquetasSemana, entradaDebeSubir, salidaDebeEspejarse, holguraDescripcion, nivelDescripcion, MARGEN_DESCRIPCION_DERECHA } from '../core/geometria-etiquetas.js';
 import { SaldoSemanal } from '../services/saldo-semanal.js';
 import { Animaciones } from './animaciones.js';
 const { _durSiAnima } = Animaciones;
@@ -256,17 +256,19 @@ function _renderSemana(vista, pista) {
         vigentes.add(h.fecha + 'tick');
         vigentes.add(h.fecha + 'et');
         const pct = h.fraccion * 100;
-        const { desde, hasta, left, espejado } = geometriaDiagonal((pct / 100) * ancho, et.offsetWidth, 6);
-        return { h, orden: i, prioridad: h.prioridad, tick, et, pct, desde, hasta, left, espejado, preferido: (i % 2 === 1 ? 'arriba' : 'abajo') };
+        return { h, prioridad: h.prioridad, tick, et, pct, x: (pct / 100) * ancho, w: et.offsetWidth, preferido: (i % 2 === 1 ? 'arriba' : 'abajo') };
     });
-    const lados = repartirLados(items);
+    const ubicacion = ubicarEtiquetasSemana(items, ancho, 6);
     items.forEach(it => {
-        const lado = lados.get(it) ?? null;
+        const u = ubicacion.get(it);
+        if (!u)
+            return;
+        const { lado, left, espejado } = u;
         const arriba = (lado ?? it.preferido) === 'arriba';
-        it.tick.className = `linea-tick dia${arriba ? ' linea-tick--buffer' : ''}${it.espejado ? ' espejado' : ''}${lado ? '' : ' solo-punto'}${it.h.futuro ? ' pendiente' : ''}`;
-        it.et.className = `linea-etiqueta dia linea-etiqueta--${arriba ? 'arriba' : 'abajo'}${it.h.hoy ? ' linea-etiqueta--hoy' : ''}${it.espejado ? ' linea-etiqueta--espejada' : ''}${lado ? '' : ' linea-etiqueta--oculta'}`;
+        it.tick.className = `linea-tick dia${arriba ? ' linea-tick--buffer' : ''}${espejado ? ' espejado' : ''}${lado ? '' : ' solo-punto'}${it.h.futuro ? ' pendiente' : ''}`;
+        it.et.className = `linea-etiqueta dia linea-etiqueta--${arriba ? 'arriba' : 'abajo'}${it.h.hoy ? ' linea-etiqueta--hoy' : ''}${espejado ? ' linea-etiqueta--espejada' : ''}${lado ? '' : ' linea-etiqueta--oculta'}`;
         it.tick.style.left = `${it.pct}%`;
-        it.et.style.left = `${it.left}px`;
+        it.et.style.left = `${left}px`;
     });
     existentes.forEach((el, clave) => { if (!vigentes.has(clave))
         el.remove(); });

@@ -13,8 +13,8 @@ export function geometriaConector(x, w, margen = 0, forzarEspejado = false) {
         hasta: espejado ? left + w + margen / 2 : x + MEDIO_ANCHO_MARCA
     };
 }
-export function geometriaDiagonal(x, w, margen = 0) {
-    const espejado = x - ANCHO_DIAGONAL - w < 0;
+export function geometriaDiagonal(x, w, margen = 0, forzarEspejado = false) {
+    const espejado = forzarEspejado || x - ANCHO_DIAGONAL - w < 0;
     const left = espejado ? x + ANCHO_DIAGONAL : x - ANCHO_DIAGONAL - w;
     return {
         espejado,
@@ -23,16 +23,53 @@ export function geometriaDiagonal(x, w, margen = 0) {
         hasta: espejado ? left + w + margen / 2 : x + MEDIO_ANCHO_MARCA
     };
 }
-export function repartirLados(items) {
+export function ubicarEtiquetasSemana(items, ancho, margen = 0) {
+    const opciones = items.map(it => {
+        const izq = geometriaDiagonal(it.x, it.w, margen, false);
+        const der = geometriaDiagonal(it.x, it.w, margen, true);
+        const direcciones = [];
+        if (!izq.espejado)
+            direcciones.push({ g: izq, costo: 0 });
+        if (der.left + it.w <= ancho)
+            direcciones.push({ g: der, costo: izq.espejado ? 0 : 1 });
+        const otro = it.preferido === 'arriba' ? 'abajo' : 'arriba';
+        const valor = 1000 + 100 * (it.prioridad ?? 2);
+        const lista = [];
+        [it.preferido, otro].forEach((lado, i) => direcciones.forEach(d => lista.push({ lado, g: d.g, puntos: valor - 2 * i - d.costo })));
+        return lista.sort((a, b) => b.puntos - a.puntos);
+    });
+    const maximo = opciones.map(l => l[0]?.puntos ?? 0);
+    const restante = maximo.map((_, i) => maximo.slice(i).reduce((s, v) => s + v, 0));
     const ocupado = { arriba: [], abajo: [] };
-    const libre = (lado, it) => ocupado[lado].every(o => it.hasta <= o.desde || it.desde >= o.hasta);
+    const actual = [];
+    let mejor = { puntos: -1, eleccion: [] };
+    const buscar = (i, puntos) => {
+        if (puntos + (restante[i] ?? 0) <= mejor.puntos)
+            return;
+        if (i === items.length) {
+            mejor = { puntos, eleccion: [...actual] };
+            return;
+        }
+        for (const op of opciones[i]) {
+            const { desde, hasta } = op.g;
+            if (!ocupado[op.lado].every(o => hasta <= o.desde || desde >= o.hasta))
+                continue;
+            ocupado[op.lado].push(op.g);
+            actual.push(op);
+            buscar(i + 1, puntos + op.puntos);
+            ocupado[op.lado].pop();
+            actual.pop();
+        }
+        actual.push(null);
+        buscar(i + 1, puntos);
+        actual.pop();
+    };
+    buscar(0, 0);
     const resultado = new Map();
-    [...items].sort((a, b) => (b.prioridad ?? 2) - (a.prioridad ?? 2) || a.orden - b.orden).forEach(it => {
-        const lado = it.preferido === 'arriba' ? (libre('arriba', it) ? 'arriba' : libre('abajo', it) ? 'abajo' : null)
-            : (libre('abajo', it) ? 'abajo' : libre('arriba', it) ? 'arriba' : null);
-        resultado.set(it, lado);
-        if (lado)
-            ocupado[lado].push(it);
+    items.forEach((it, i) => {
+        const op = mejor.eleccion[i];
+        const sinLugar = geometriaDiagonal(it.x, it.w, margen);
+        resultado.set(it, op ? { lado: op.lado, left: op.g.left, espejado: op.g.espejado } : { lado: null, left: sinLugar.left, espejado: sinLugar.espejado });
     });
     return resultado;
 }
