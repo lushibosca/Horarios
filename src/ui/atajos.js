@@ -33,6 +33,26 @@ function _flechaRespaldo(tipo) {
         ? { flecha: { base: 'bandeja', sentido: 'bajar' }, titulo: 'Respaldar' }
         : { flecha: { base: 'bandeja', sentido: 'subir' }, titulo: 'Restaurar' };
 }
+async function _compartirApp() {
+    const url = new URL('./', location.href).href;
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: 'Horarios', url });
+            return;
+        }
+        catch (e) {
+            if ((e).name === 'AbortError')
+                return;
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        mostrarToast('Enlace de la app copiado', 'success');
+    }
+    catch {
+        mostrarToast(`No se pudo copiar el enlace: ${url}`, 'error');
+    }
+}
 const CATALOGO = [
     {
         id: 'bajar', nombre: 'Bajar / Restaurar', descripcion: 'Baja del destino principal (Gist o Drive); si es un archivo, restaura desde uno',
@@ -80,6 +100,11 @@ const CATALOGO = [
         id: 'ayuda', nombre: 'Ayuda', descripcion: 'Abre la ayuda con buscador',
         estado: () => ({ icono: '#icon-help', titulo: 'Ayuda' }),
         accion: () => Configuracion.abrirModalAyuda()
+    },
+    {
+        id: 'compartir', nombre: 'Compartir la app', descripcion: 'Envía el enlace de la app, o lo copia si el dispositivo no permite compartir',
+        estado: () => ({ icono: '#icon-share', titulo: 'Compartir la app' }),
+        accion: () => { _compartirApp(); }
     },
     {
         id: 'ajustes', nombre: 'Ajustes', descripcion: 'Abre los ajustes de la app',

@@ -20,7 +20,9 @@ export const FERIADOS_AR = {
         { fecha: '2026-11-23', nombre: 'Día de la Soberanía Nacional' },
         { fecha: '2026-12-07', nombre: 'Puente Turístico' },
         { fecha: '2026-12-08', nombre: 'Inmaculada Concepción de María' },
+        { fecha: '2026-12-24', nombre: 'Víspera de Navidad', tipo: 'asueto' },
         { fecha: '2026-12-25', nombre: 'Navidad' },
+        { fecha: '2026-12-31', nombre: 'Víspera de Año Nuevo', tipo: 'asueto' },
     ],
     2027: [
         { fecha: '2027-01-01', nombre: 'Año Nuevo' },

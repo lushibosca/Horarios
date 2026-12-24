@@ -4,15 +4,17 @@ import { GestorModales } from './gestor-modales.js';
 import { Animaciones } from './animaciones.js';
 import { mostrarToast } from './toast.js';
 import { FeriadosAR } from '../services/feriados-ar.js';
+import { TiposRegistro } from '../services/tipos-registro.js';
 const { abrirConPadre, cerrarConPadre } = GestorModales;
 const ID_LISTA = 'lista-verificar-feriados';
+const _label = tipo => TiposRegistro.obtenerTipoPorId(tipo)?.label ?? '';
 const _marcado = id => ($(id))?.checked ?? false;
 function _crear(tag, props = {}) {
     return Object.assign(document.createElement(tag), props);
 }
 function _detalle(item) {
     if (item.estado === 'agregar')
-        return 'Se agrega como Feriado';
+        return `Se agrega como ${_label(item.tipo)}`;
     if (item.estado === 'actualizar')
         return item.actual ? `Descripción actual: «${item.actual}»` : 'Se completa la descripción';
     return `Ese día ya hay: ${item.actual}`;
@@ -33,7 +35,7 @@ function _crearFila(item) {
         const select = _crear('select', { className: 'feriado-fila-accion', title: 'Qué hacer con ese día' });
         select.setAttribute('aria-label', `Qué hacer el ${TiempoUtils.fechaCorta(item.fecha)}`);
         select.appendChild(_crear('option', { value: 'dejar', textContent: 'Dejar como está' }));
-        select.appendChild(_crear('option', { value: 'reemplazar', textContent: 'Reemplazar por Feriado' }));
+        select.appendChild(_crear('option', { value: 'reemplazar', textContent: `Reemplazar por ${_label(item.tipo)}` }));
         fila.appendChild(select);
     }
     else {
@@ -75,7 +77,7 @@ function _renderizar() {
     const resumen = $('verif-feriados-resumen');
     if (resumen) {
         resumen.textContent = items.length === 0
-            ? '¡Todo al día! No hay feriados para agregar ni actualizar.'
+            ? '¡Todo al día! No hay feriados ni asuetos para agregar o actualizar.'
             : ([[cuenta('agregar'), 'por agregar'], [cuenta('actualizar'), 'por completar'], [cuenta('conflicto'), 'con otro registro']])
                 .filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}`).join(' · ');
     }
@@ -102,7 +104,7 @@ async function aplicar() {
         actualizados && `${actualizados} actualizado${TiempoUtils.pluralizar(actualizados)}`,
         reemplazados && `${reemplazados} reemplazado${TiempoUtils.pluralizar(reemplazados)}`,
     ].filter(Boolean);
-    mostrarToast(`Feriados: ${partes.join(', ')}`, 'success');
+    mostrarToast(`Feriados y asuetos: ${partes.join(', ')}`, 'success');
     cerrarModalVerificarFeriados();
 }
 function bindEventos() {

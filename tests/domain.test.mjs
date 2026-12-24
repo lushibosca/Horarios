@@ -301,7 +301,7 @@ test('ImportarExportar: exportación, validación y restauración de flags de co
         persistirTarjetas: true,
         fondoCard: 'golden-gate',
         enfasis: 'predeterminado',
-        atajosRapidos: ['personalizar', 'notificaciones', 'respaldo', 'ayuda'],
+        atajosRapidos: ['personalizar', 'notificaciones', 'respaldo', 'ayuda', 'compartir'],
         ordenCards: ['estado', 'registrar', 'estadisticas', 'historico', 'atajos'],
         ordenCardsMovil: ['estado', 'registrar', 'estadisticas', 'historico', 'atajos'],
         columnasCards: [3, 2],

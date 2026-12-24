@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '../core/constantes.js';
+import { STORAGE_KEYS, PAUSA_ENTRE_PREGUNTAS_MS } from '../core/constantes.js';
 import { FERIADOS_AR } from '../data/feriados.js';
 import { TiempoUtils } from '../core/tiempo-utils.js';
 import { Almacenamiento } from '../core/almacenamiento.js';
@@ -22,6 +22,8 @@ function _marcarProcesado(fecha) {
         set.delete(f); });
     Almacenamiento.setItem(SK_PROCESADOS, JSON.stringify([...set]), true);
 }
+const TIPOS_CATALOGO = ['feriado', 'asueto'];
+const _tipoDe = f => f.tipo || 'feriado';
 function _getFeriadosDelMes() {
     const hoy = new Date();
     const anioActual = hoy.getFullYear();
@@ -45,23 +47,37 @@ async function chequearYNotificar() {
         }
         return true;
     });
-    if (!pendientes.length)
+    let yaPregunto = false;
+    for (const tipo of TIPOS_CATALOGO) {
+        const delTipo = pendientes.filter(f => _tipoDe(f) === tipo);
+        if (!delTipo.length)
+            continue;
+        if (yaPregunto)
+            await TiempoUtils.esperar(PAUSA_ENTRE_PREGUNTAS_MS);
+        await _preguntarYRegistrar(prefijoMes, tipo, delTipo);
+        yaPregunto = true;
+    }
+}
+async function _preguntarYRegistrar(prefijoMes, tipo, pendientes) {
+    const config = TiposRegistro.obtenerTipoPorId(tipo);
+    if (!config)
         return;
+    const { emoji, label, labelPlural } = config;
     while (EstadoApp._notify().hayUIBloqueante()) {
         await TiempoUtils.esperar(2000);
     }
     const nombreMes = TiempoUtils.formatoTituloMes(prefijoMes).split(' ')[0];
-    const lineas = pendientes.map(f => `🎉 ${TiempoUtils.obtenerNombreDia(f.fecha)} ${parseInt(f.fecha.slice(8), 10)} — ${f.nombre}`);
-    const pregunta = pendientes.length > 1 ? `¿Querés agregar estos ${pendientes.length} días como Feriado?` : '¿Querés agregar este día como Feriado?';
+    const lineas = pendientes.map(f => `${emoji} ${TiempoUtils.obtenerNombreDia(f.fecha)} ${parseInt(f.fecha.slice(8), 10)} — ${f.nombre}`);
+    const pregunta = pendientes.length > 1 ? `¿Querés agregar estos ${pendientes.length} días como ${label}?` : `¿Querés agregar este día como ${label}?`;
     const texto = `${lineas.join('\n')}\n\n${pregunta}`;
     const confirmo = await EstadoApp._notify().confirmarModal(texto, 'Sí', '#icon-check', {
-        titulo: pendientes.length > 1 ? `Feriados de ${nombreMes}` : `Feriado de ${nombreMes}`,
+        titulo: pendientes.length > 1 ? `${labelPlural} de ${nombreMes}` : `${label} de ${nombreMes}`,
         labelCancel: 'No'
     });
     pendientes.forEach(f => _marcarProcesado(f.fecha));
     if (confirmo) {
         for (const feriado of pendientes) {
-            await OperacionesLote.registrarDiaEspecial(feriado.fecha, 'feriado', S.notasHastaPalabra(feriado.nombre));
+            await OperacionesLote.registrarDiaEspecial(feriado.fecha, tipo, S.notasHastaPalabra(feriado.nombre));
         }
     }
 }
@@ -73,15 +89,17 @@ function _describirRegistro(r) {
 }
 function _clasificar(f) {
     const nota = S.notasHastaPalabra(f.nombre);
+    const tipo = _tipoDe(f);
+    const base = { fecha: f.fecha, nombre: f.nombre, tipo, nota };
     const reg = EstadoApp.registroPorFecha(f.fecha);
     if (!reg)
-        return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'agregar', actual: null };
-    if (TiposRegistro.obtenerTipoPorCodigo(reg.entrada, reg.salida)?.id === 'feriado') {
+        return { ...base, estado: 'agregar', actual: null };
+    if (TiposRegistro.obtenerTipoPorCodigo(reg.entrada, reg.salida)?.id === tipo) {
         if ((reg.notas || null) === nota)
             return null;
-        return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'actualizar', actual: reg.notas || null };
+        return { ...base, estado: 'actualizar', actual: reg.notas || null };
     }
-    return { fecha: f.fecha, nombre: f.nombre, nota, estado: 'conflicto', actual: _describirRegistro(reg) };
+    return { ...base, estado: 'conflicto', actual: _describirRegistro(reg) };
 }
 function analizar({ anteriores = true, proximos = true } = {}) {
     const hoy = TiempoUtils.obtenerFechaHoy();
@@ -107,7 +125,7 @@ async function aplicar(selecciones) {
     const acciones = pendientes.filter(i => {
         const sel = elegidas.get(i.fecha);
         return sel && (i.estado !== 'conflicto' || sel.reemplazar);
-    }).map(i => ({ fecha: i.fecha, nota: i.nota, reemplazar: i.estado === 'conflicto' }));
+    }).map(i => ({ fecha: i.fecha, tipo: i.tipo, nota: i.nota, reemplazar: i.estado === 'conflicto' }));
     const prefijoMes = TiempoUtils.obtenerFechaHoy().slice(0, 7);
     pendientes.filter(i => i.fecha.startsWith(prefijoMes)).forEach(i => _marcarProcesado(i.fecha));
     return OperacionesLote.aplicarFeriados(acciones);

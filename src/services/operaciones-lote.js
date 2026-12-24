@@ -4,7 +4,6 @@ import { SeguridadYUtils as S } from '../core/seguridad.js';
 import { EstadoApp } from './estado-app.js';
 import { TiposRegistro } from './tipos-registro.js';
 import { Cambios } from './cambios.js';
-const ID_TIPO_FERIADO = 'feriado';
 const ERROR_GUARDAR = 'Error al guardar';
 function _rechazar(mensaje, tipo, opciones) {
     EstadoApp._notify().avisarFichaje(mensaje, tipo, opciones);
@@ -42,15 +41,13 @@ async function registrarDiaEspecial(fecha, tipo, notas = null) {
     return { ok: true };
 }
 async function aplicarFeriados(acciones) {
-    const tipoConfig = TiposRegistro.obtenerTipoPorId(ID_TIPO_FERIADO);
-    if (!tipoConfig)
+    if (acciones.some(a => !TiposRegistro.validarTipoPermitido(a.tipo)))
         return _rechazar('Tipo inválido');
     if (!acciones.length)
         return _rechazar('No hay feriados para aplicar', 'info');
     if (acciones.length > S.SECURITY_LIMITS.MAX_REGISTROS_POR_OPERACION) {
         return _rechazar(`Máximo ${S.SECURITY_LIMITS.MAX_REGISTROS_POR_OPERACION} días por operación. Seleccionados: ${acciones.length}`);
     }
-    const esFeriado = r => TiposRegistro.obtenerTipoPorCodigo(r.entrada, r.salida)?.id === ID_TIPO_FERIADO;
     const aAgregar = [], aActualizar = [], aReemplazar = [];
     for (const a of acciones) {
         if (!TiempoUtils.validarFecha(a.fecha))
@@ -58,7 +55,7 @@ async function aplicarFeriados(acciones) {
         const existente = EstadoApp.registroPorFecha(a.fecha);
         if (!existente)
             aAgregar.push(a);
-        else if (esFeriado(existente))
+        else if (TiposRegistro.obtenerTipoPorCodigo(existente.entrada, existente.salida)?.id === a.tipo)
             aActualizar.push({ a, existente });
         else if (a.reemplazar)
             aReemplazar.push({ a, existente });
@@ -68,8 +65,9 @@ async function aplicarFeriados(acciones) {
     if (!EstadoApp._hayEspacioParaRegistros(aAgregar.length))
         return _rechazar('Límite de registros alcanzado');
     const ids = [];
-    const nuevoFeriado = a => {
-        const nuevo = EstadoApp._construirRegistro(a.fecha, tipoConfig.codigo, tipoConfig.codigo);
+    const nuevoDia = a => {
+        const { entrada, salida } = (TiposRegistro.obtenerCodigosPorTipo(a.tipo));
+        const nuevo = EstadoApp._construirRegistro(a.fecha, entrada, salida);
         const nota = S.normalizarNotas(a.nota);
         if (nota)
             nuevo.notas = nota;
@@ -81,7 +79,7 @@ async function aplicarFeriados(acciones) {
         EstadoApp._setRegistros(EstadoApp.registros().filter(r => !reemplazados.has(r)));
     }
     const registros = EstadoApp.registros();
-    [...aAgregar, ...aReemplazar.map(x => x.a)].forEach(a => registros.push(nuevoFeriado(a)));
+    [...aAgregar, ...aReemplazar.map(x => x.a)].forEach(a => registros.push(nuevoDia(a)));
     aActualizar.forEach(({ a, existente }) => {
         const nota = S.normalizarNotas(a.nota);
         if (nota)

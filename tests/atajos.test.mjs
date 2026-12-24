@@ -4,10 +4,10 @@ import { normalizarAtajos, alternarAtajo, ATAJOS_POR_DEFECTO, MAX_ATAJOS } from 
 import { normalizarOrdenCards, columnasDesdeOrden, sumarTarjetasNuevas, leerLayout, clavesDeLayout } from '../src/services/orden-cards.js';
 import { CARDS_ORDEN } from '../src/core/constantes.js';
 
-const VALIDOS = ['bajar', 'subir', 'exportar', 'importar', 'deshacer', 'rehacer', 'personalizar', 'respaldo', 'ayuda', 'ajustes', 'notificaciones', 'animaciones'];
+const VALIDOS = ['bajar', 'subir', 'exportar', 'importar', 'deshacer', 'rehacer', 'personalizar', 'respaldo', 'ayuda', 'compartir', 'ajustes', 'notificaciones', 'animaciones'];
 
-test('atajos: sin lista guardada quedan los de por defecto (personalizar, notificaciones, respaldo y ayuda)', () => {
-    assert.deepEqual([...ATAJOS_POR_DEFECTO], ['personalizar', 'notificaciones', 'respaldo', 'ayuda']);
+test('atajos: sin lista guardada quedan los de por defecto (personalizar, notificaciones, respaldo, ayuda y compartir)', () => {
+    assert.deepEqual([...ATAJOS_POR_DEFECTO], ['personalizar', 'notificaciones', 'respaldo', 'ayuda', 'compartir']);
     assert.deepEqual(normalizarAtajos(null, VALIDOS), [...ATAJOS_POR_DEFECTO]);
     assert.deepEqual(normalizarAtajos('basura', VALIDOS), [...ATAJOS_POR_DEFECTO]);
 });

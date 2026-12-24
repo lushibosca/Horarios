@@ -255,60 +255,64 @@ html[data-disposicion-anillo="intercambiado-derecha"] .est-anillo-aro {
     flex-direction: column;
     gap: var(--space-md);
 }
-@container (min-width: 28rem) {
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem);
-        grid-template-areas: "cabecera pie" "linea pie";
-        align-items: start;
-        align-content: start;
-        gap: var(--space-md) var(--space-sm);
-    }
-    html[data-disposicion-linea="mosaicos-izquierda"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
-        grid-template-columns: minmax(9rem, 12rem) minmax(var(--space-sm), 1fr) minmax(0, max-content) minmax(var(--space-sm), 1fr);
-        grid-template-areas: "pie . cabecera ." "pie . linea .";
-        column-gap: 0;
-        align-content: start;
-    }
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cabecera { grid-area: cabecera; }
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cuerpo { grid-area: linea; }
-    html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-mosaicos {
-        grid-area: pie;
-        grid-auto-flow: row;
-        grid-auto-columns: auto;
-        align-self: start;
-        margin-top: 0;
-    }
-}
-@container (min-width: 28rem) {
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-areas: "cabecera linea" "pie pie";
-        grid-template-rows: auto 1fr;
-        align-items: start;
-        gap: var(--space-md) var(--space-sm);
-    }
-    html[data-disposicion-linea="derecha"] .est-linea {
-        grid-template-areas: "linea cabecera" "pie pie";
-    }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea:not(.sin-cuerpo) :is(.est-linea-cabecera, .est-linea-cuerpo) {
-        padding-inline: var(--space-sm);
-    }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea.sin-cuerpo {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "cabecera" "pie";
-    }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cabecera { grid-area: cabecera; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cuerpo { grid-area: linea; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { grid-area: pie; }
-    html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { align-self: end; }
-    html[data-disposicion-linea="derecha"] .est-linea:not(.sin-cuerpo) .est-linea-cabecera {
-        align-items: flex-end;
-        text-align: right;
+@media (hover: hover) and (pointer: fine) {
+    @container (min-width: 22rem) {
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem);
+            grid-template-areas: "cabecera pie" "linea pie";
+            align-items: start;
+            align-content: start;
+            gap: var(--space-md) var(--space-sm);
+        }
+        html[data-disposicion-linea="mosaicos-izquierda"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
+            grid-template-columns: minmax(9rem, 12rem) minmax(var(--space-sm), 1fr) minmax(0, max-content) minmax(var(--space-sm), 1fr);
+            grid-template-areas: "pie . cabecera ." "pie . linea .";
+            column-gap: 0;
+            align-content: start;
+        }
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cabecera { grid-area: cabecera; }
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-linea-cuerpo { grid-area: linea; }
+        html:is([data-disposicion-linea="mosaicos-izquierda"], [data-disposicion-linea="mosaicos-derecha"]) .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) .est-mosaicos {
+            grid-area: pie;
+            grid-auto-flow: row;
+            grid-auto-columns: auto;
+            align-self: start;
+            margin-top: 0;
+        }
     }
 }
-@container (max-width: 27.99rem) {
+@media (hover: hover) and (pointer: fine) {
+    @container (min-width: 22rem) {
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: "cabecera linea" "pie pie";
+            grid-template-rows: auto 1fr;
+            align-items: start;
+            gap: var(--space-md) var(--space-sm);
+        }
+        html[data-disposicion-linea="derecha"] .est-linea {
+            grid-template-areas: "linea cabecera" "pie pie";
+        }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea:not(.sin-cuerpo) :is(.est-linea-cabecera, .est-linea-cuerpo) {
+            padding-inline: var(--space-sm);
+        }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea.sin-cuerpo {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "cabecera" "pie";
+        }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cabecera { grid-area: cabecera; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) .est-linea-cuerpo { grid-area: linea; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { grid-area: pie; }
+        html:is([data-disposicion-linea="izquierda"], [data-disposicion-linea="derecha"]) :is(.est-mosaicos, .est-linea-nota) { align-self: end; }
+        html[data-disposicion-linea="derecha"] .est-linea:not(.sin-cuerpo) .est-linea-cabecera {
+            align-items: flex-end;
+            text-align: right;
+        }
+    }
+}
+@media not all and (hover: hover) and (pointer: fine) {
     html[data-mosaicos-linea="derecha"] .est-linea:is([data-tipo="registro"], [data-tipo="semana"]) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(7rem, 8.5rem);

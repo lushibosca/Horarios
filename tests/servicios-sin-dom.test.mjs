@@ -797,6 +797,27 @@ test('FeriadosAR: analiza el catálogo contra los registros y aplica agregar, ac
     }
 });
 
+test('FeriadosAR: un asueto del catálogo se agrega como Asueto y un feriado en esa fecha queda como conflicto', async () => {
+    const { FeriadosAR } = await import('../src/services/feriados-ar.js');
+    const { EstadoApp } = await import('../src/services/estado-app.js');
+    const { TiposRegistro } = await import('../src/services/tipos-registro.js');
+    const asueto = TiposRegistro.obtenerCodigosPorTipo('asueto').entrada;
+    const feriado = TiposRegistro.obtenerCodigosPorTipo('feriado').entrada;
+    EstadoApp._setRegistros([EstadoApp._construirRegistro('2026-12-31', feriado, feriado)]);
+    try {
+        const item = f => FeriadosAR.analizar().find(i => i.fecha === f);
+        assert.equal(item('2026-12-24')?.tipo, 'asueto');
+        assert.equal(item('2026-12-31')?.estado, 'conflicto');
+        const res = await FeriadosAR.aplicar([{ fecha: '2026-12-24' }, { fecha: '2026-12-31', reemplazar: true }]);
+        assert.deepEqual(res, { ok: true, agregados: 1, actualizados: 0, reemplazados: 1 });
+        assert.equal(EstadoApp.registroPorFecha('2026-12-24').entrada, asueto);
+        assert.equal(EstadoApp.registroPorFecha('2026-12-31').entrada, asueto);
+        assert.equal(item('2026-12-24'), undefined);
+    } finally {
+        EstadoApp._setRegistros([]);
+    }
+});
+
 test('GestionDatos.borrarTodoHistorial: la frase, las conexiones y el vínculo del perfil activo solo se olvidan si se marca la casilla; los otros perfiles conservan el suyo', async (t) => {
     const sesion = new Map();
     globalThis.sessionStorage = { getItem: k => (sesion.has(k) ? sesion.get(k) : null), setItem: (k, v) => sesion.set(k, String(v)), removeItem: k => sesion.delete(k) };

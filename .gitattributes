@@ -1,0 +1,4 @@
+# LF en todo el proyecto (Linux y Windows); los lanzadores de Windows, con CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
