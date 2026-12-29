@@ -1,5 +1,5 @@
 export const APP_NOMBRE = 'LUSHIBOSCA';
-export const APP_VERSION = 'v261224';
+export const APP_VERSION = 'v261227';
 export const APP_STORAGE_PREFIX = 'horarios_';
 export const STORAGE_KEYS = Object.freeze({
     TEMA_OSCURO: 'temaOscuro',
@@ -99,6 +99,7 @@ export const TOAST_MS = Object.freeze({
     LARGO: 4000,
     AVISO: 5000,
 });
+export const DEMORA_HOVER_MS = 150;
 export const DEMORA_ARRANQUE_MS = Object.freeze({
     AUTO_SYNC: 2000,
     AVISO_PUSH: 2000,

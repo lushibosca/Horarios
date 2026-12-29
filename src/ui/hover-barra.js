@@ -1,4 +1,5 @@
 import { $, CONSULTA_PUNTERO_FINO } from '../core/dom.js';
+import { DEMORA_HOVER_MS } from '../core/constantes.js';
 import { CicloStats } from './tarjeta-ciclo-stats.js';
 import { FocoHitos } from './foco-hitos.js';
 const _consultaHover = window.matchMedia(CONSULTA_PUNTERO_FINO);
@@ -15,6 +16,8 @@ let _semana = null;
 let _textos = null;
 let _tipoDiario = '';
 let _diaSemana = '';
+let _diaPendiente = '';
+let _timerDia;
 function actualizarDatos(semana) {
     _semana = semana;
     if (!semana) {
@@ -35,7 +38,12 @@ function _salirDeHito() {
     $('stats-card')?.classList.remove('hover-hito');
     CicloStats.soltarFase();
 }
+function _cancelarPendiente() {
+    clearTimeout(_timerDia);
+    _diaPendiente = '';
+}
 function _salirDeDia() {
+    _cancelarPendiente();
     if (!_diaSemana)
         return;
     _diaSemana = '';
@@ -77,9 +85,26 @@ function _sobreSemana(e, pista) {
         _salirDeDia();
         return;
     }
-    if (hito.fecha === _diaSemana)
+    if (hito.fecha === _diaSemana) {
+        _cancelarPendiente();
         return;
-    _diaSemana = hito.fecha;
+    }
+    if (hito.fecha === _diaPendiente)
+        return;
+    _cancelarPendiente();
+    _diaPendiente = hito.fecha;
+    _timerDia = setTimeout(() => _mostrarDia(_diaPendiente), DEMORA_HOVER_MS);
+}
+function _mostrarDia(fecha) {
+    _diaPendiente = '';
+    if (!_semana || !_textos)
+        return;
+    const { hitos, fin } = _semana;
+    const idx = hitos.findIndex(h => h.fecha === fecha);
+    const hito = hitos[idx];
+    if (!hito?.hover)
+        return;
+    _diaSemana = fecha;
     const desde = idx === 0 ? 0 : hitos[idx - 1].fraccion;
     FocoHitos.enfocarDia(hito.fecha, { desde: desde / fin, hasta: Math.min(1, hito.fraccion / fin) });
     _textos.mostrar(hito.hover.stats, hito.hover.mensaje);

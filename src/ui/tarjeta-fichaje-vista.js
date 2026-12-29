@@ -162,8 +162,8 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
     const esHoy = d => d.fecha === hoy;
     const tipoFusion = d => esHoy(d) ? null
         : d.estado === ESTADO_DIA.SIN_REGISTRO || d.estado === ESTADO_DIA.FUTURO ? d.estado
-            : d.estado === ESTADO_DIA.ESPECIAL ? `${ESTADO_DIA.ESPECIAL}-${d.especial}` : null;
-    const pesos = diasSemana.map(d => conHoras(d) ? d.total : _PESO_DIA_SIN_HORAS);
+            : d.estado === ESTADO_DIA.ESPECIAL ? `${ESTADO_DIA.ESPECIAL}-${d.especial}-${d.etiqueta}` : null;
+    const pesos = diasSemana.map(d => conHoras(d) ? d.total : d.estado === ESTADO_DIA.ESPECIAL ? horasDiarias : _PESO_DIA_SIN_HORAS);
     const horasTrabajadas = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? pesos[i] : 0), 0);
     const fijos = diasSemana.reduce((acc, d, i) => acc + (conHoras(d) ? 0 : pesos[i]), 0);
     const total = Math.max(objetivoSemana > 0 ? objetivoSemana : 0, horasTrabajadas) + fijos;
@@ -185,8 +185,7 @@ function _franjasSemana(todosLosDias, horasDiarias, objetivoSemana, hoy) {
             previo.hito.sigla = `${previo.primera}–${nombre(d)}`;
             previo.hito.inicial = `${previo.inicialPrimera}–${inicial(d)}`;
             previo.hito.descripcion = `${previo.hito.sigla} ${_palabraEstadoDia(d)}`;
-            const stats = previo.hito.hover.stats === _tipoDiaSinHoras(d) ? previo.hito.hover.stats : 'Días especiales';
-            previo.hito.hover = { stats, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
+            previo.hito.hover = { stats: previo.hito.hover.stats, mensaje: `${previo.hito.sigla}: ${_palabraEstadoDia(d)}` };
         }
         else {
             const hito = {

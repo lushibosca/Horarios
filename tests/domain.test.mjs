@@ -297,7 +297,7 @@ test('ImportarExportar: exportación, validación y restauración de flags de co
         posicionHeader: 'top',
         posicionHeaderMovil: 'top',
         hoverPopupCalendario: false,
-        ruedaCalendario: true,
+        ruedaCalendario: false,
         persistirTarjetas: true,
         fondoCard: 'golden-gate',
         enfasis: 'predeterminado',
@@ -323,7 +323,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.ok(STORAGE_KEYS.FONDO_CARD in exportado, 'el fondo de la tarjeta falta en el respaldo');
 
     const base = { diasHabiles: [1, 2, 3, 4, 5], horasDiarias: 8 };
-    const cambios = { estiloCalendario: 'minimo', estiloCalendarioVarianteMinimo: 'punto', fondoCard: 'ninguno', enfasis: 'rosa', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: false, persistirTarjetas: false };
+    const cambios = { estiloCalendario: 'minimo', estiloCalendarioVarianteMinimo: 'punto', fondoCard: 'ninguno', enfasis: 'rosa', formatoCortoStats: true, hoverPopupCalendario: true, ruedaCalendario: true, persistirTarjetas: false };
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, ...cambios }), true);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendario: 'inexistente' }), false);
     assert.equal(ImportarExportar.validarCamposConfigImport({ ...base, estiloCalendarioVarianteMinimo: 'aro-tinte' }), false, 'una variante de otra familia');
@@ -351,7 +351,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.ENFASIS, null), null, 'y no en la clave del dispositivo');
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.FORMATO_CORTO_STATS, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.HOVER_POPUP, false), true);
-    assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.RUEDA_CALENDARIO, true), false);
+    assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.RUEDA_CALENDARIO, false), true);
     assert.equal(Almacenamiento.getBoolean(STORAGE_KEYS.PERSISTIR_TARJETAS, true), false);
 
     // un respaldo sin esos campos (versiones anteriores) no los toca
@@ -370,7 +370,7 @@ test('ImportarExportar: la apariencia (estilo del calendario, fondo, formato cor
     assert.equal(Almacenamiento.getItem(STORAGE_KEYS.FONDO_CARD, null, true), 'ninguno');
 
     // se deja como estaba para no alterar los demás tests
-    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'redondeado', estiloCalendarioVarianteAro: 'legacy', estiloCalendarioVarianteMinimo: 'subrayado', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: true, persistirTarjetas: true });
+    ImportarExportar.aplicarConfigImportada({ ...base, estiloCalendario: 'redondeado', estiloCalendarioVarianteAro: 'legacy', estiloCalendarioVarianteMinimo: 'subrayado', fondoCard: 'golden-gate', formatoCortoStats: false, hoverPopupCalendario: false, ruedaCalendario: false, persistirTarjetas: true });
     CLAVES_AJUSTES_INSTALACION.forEach(k => Almacenamiento.removeItem(k));
     Almacenamiento.removeItem(STORAGE_KEYS.FONDO_CARD, true);
     Almacenamiento.removeItem(STORAGE_KEYS.ENFASIS, true);
@@ -559,16 +559,16 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     });
     // el relleno solo existe si el hint integrado está activo (por defecto lo está)
     assert.ok(vistaFranjas.tramosSemana, 'con el hint integrado hay franjas');
-    // pista = objetivo (35) + 3 tramos fijos de 1 h (mié, jue, vie) = 38; el futuro (sáb) no entra
-    const f = n => Number((n / 38).toFixed(4));
+    // pista = objetivo (35) + mié especial (un día de objetivo, 7) + 2 tramos fijos de 1 h (jue, vie) = 44; el futuro (sáb) no entra
+    const f = n => Number((n / 44).toFixed(4));
     assert.deepEqual(vistaFranjas.tramosSemana.map(t => [t.color, Number(t.desde.toFixed(4)), Number(t.hasta.toFixed(4))]), [
         ['green', 0, f(7)],
         ['red', f(7), f(10.5)],
-        ['purple', f(10.5), f(11.5)]
+        ['purple', f(10.5), f(17.5)]
     ]);
     // los días seguidos del mismo tipo se fusionan: jue–vie (sin registro) es un solo hito; cada hito trae también su inicial para móviles (L M X J V S D)
     assert.deepEqual(vistaFranjas.hitosSemana.map(h => [h.sigla, h.inicial, Number(h.fraccion.toFixed(4))]), [
-        ['lun', 'L', f(7)], ['mar', 'M', f(10.5)], ['mié', 'X', f(11.5)], ['jue–vie', 'J–V', f(13.5)]
+        ['lun', 'L', f(7)], ['mar', 'M', f(10.5)], ['mié', 'X', f(17.5)], ['jue–vie', 'J–V', f(19.5)]
     ]);
     // cada hito lleva su descripción para lectores de pantalla (con el nombre abreviado del día, no la inicial)
     assert.deepEqual(vistaFranjas.hitosSemana.map(h => h.descripcion), ['lun cumplido', 'mar con faltante', 'mié día especial', 'jue–vie sin registro']);
@@ -588,7 +588,7 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     assert.equal(vistaPrimeraVacia.colorFinSemana, 'orange');
     assert.equal(vistaFranjas.colorFinSemana, 'purple');
     // la parte llena termina donde termina el último relleno: lo que falta del objetivo queda vacío al final
-    assert.ok(Math.abs(vistaFranjas.anchoBarra - f(11.5) * 100) < 0.01);
+    assert.ok(Math.abs(vistaFranjas.anchoBarra - f(17.5) * 100) < 0.01);
 
     // solo lunes y martes con el objetivo sin cumplir: sus tramos son proporcionales a las horas y el resto de la pista queda vacío
     const vistaDosDias = TarjetaFichajeVista.derivarVistaSemana({
@@ -607,14 +607,14 @@ test('TarjetaFichajeVista: derivarVistaHoy y derivarVistaSemana marcan estado ce
     });
     assert.deepEqual(vistaHoy.hitosSemana.map(h => [h.sigla, !!h.hoy]), [['lun–mar', false], ['mié', true]]);
     assert.equal(vistaHoy.hitosSemana[1].descripcion, 'mié (hoy) día especial');
-    // el número grande nombra el tipo del día especial; si los fusionados son de tipos distintos, no nombra a ninguno
+    // el número grande nombra el tipo del día especial; los de tipos distintos no se fusionan aunque compartan color
     const hoverEspeciales = (etiquetaMartes) => TarjetaFichajeVista.derivarVistaSemana({
         ...base,
         diasSemana: [dia('2026-10-26', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: 'Feriado' }),
             dia('2026-10-27', 'especial', { objetivo: 0, especial: 'purple', emoji: '🎉', etiqueta: etiquetaMartes })]
     }).hitosSemana.map(h => h.hover.stats);
     assert.deepEqual(hoverEspeciales('Feriado'), ['🎉 Feriado']);
-    assert.deepEqual(hoverEspeciales('Asueto'), ['Días especiales']);
+    assert.deepEqual(hoverEspeciales('Asueto'), ['🎉 Feriado', '🎉 Asueto']);
     const vistaHoySinRegistro = TarjetaFichajeVista.derivarVistaSemana({
         ...base,
         hoy: '2026-10-28',
@@ -1287,9 +1287,9 @@ test('TarjetaFichajeVista: el resumen de la semana lista los días con su color 
     assert.equal(r.dias[1].fraccion, 0.5);
     // el aro lleva los tramos de la barra semanal: un tramo por día (el especial, de 1 h, con su color; el futuro no entra) sobre el objetivo de 35 h más esa hora fija
     assert.deepEqual(r.anillo.tramos.map(t => [t.color, Math.round(t.desde * 100) / 100, Math.round(t.hasta * 100) / 100]), [
-        ['green', 0, 19.44], ['red', 19.44, 29.17], ['orange', 29.17, 31.94]
+        ['green', 0, 16.67], ['red', 16.67, 25], ['orange', 25, 41.67]
     ]);
-    assert.equal(Math.round(r.anillo.progreso * 100) / 100, 31.94);
+    assert.equal(Math.round(r.anillo.progreso * 100) / 100, 41.67);
     assert.equal(r.dias[2].emoji, '🏖️');
 
     // una semana sin días laborables se muestra como "sin registro" (emoji y mensaje)
